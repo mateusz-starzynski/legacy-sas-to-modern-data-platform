@@ -1,0 +1,35 @@
+# Environment and credentials
+.env
+.env.*
+!.env.example
+.databrickscfg
+
+# Source data
+data/raw/*
+!data/raw/.gitkeep
+
+# Generated datasets
+data/generated/
+data/processed/
+
+# Spark local environment
+spark-warehouse/
+metastore_db/
+derby.log
+.sparkStaging/
+
+# Delta Lake local storage
+delta_tables/
+
+# SAS generated files
+*.sas7bdat
+*.sas7bcat
+*.lck
+
+# Runtime artifacts
+logs/
+checkpoints/
+
+# IDE configuration
+.idea/
+.vscode/
