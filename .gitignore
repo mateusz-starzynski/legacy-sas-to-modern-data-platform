@@ -12,6 +12,11 @@ data/raw/*
 data/generated/
 data/processed/
 
+# Python
+.venv/
+__pycache__/
+*.pyc
+
 # Spark local environment
 spark-warehouse/
 metastore_db/
