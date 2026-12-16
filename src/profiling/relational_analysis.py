@@ -1,39 +1,31 @@
-from pyspark.sql import SparkSession
+from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql import functions as F
-from pyspark.sql.types import (
-    IntegerType,
-    StringType,
-    StructField,
-    StructType,
-)
+from pyspark.sql.types import StructType
 
-spark = SparkSession.builder.appName("Berka - Relational Analysis").getOrCreate()
-# A CSV dataset is pointed to by path.
-# The path can be either a single CSV file or a directory of CSV files
-path = "data/raw/berka/berka-dataset-master/account.asc"
+from source_metadata import source_tables
 
-account_schema = StructType(
-    [
-        StructField("account_id", IntegerType(), True),
-        StructField("district_id", IntegerType(), True),
-        StructField("frequency", StringType(), True),
-        StructField("date", StringType(), True),
-    ]
-)
+source_dir = "data/raw/berka/berka-dataset-master"
 
-df = (
-    spark.read.options(
-        delimiter=";",
-        header=True,
-        encoding="UTF-8",
-        mode="FAILFAST",
-        enforceSchema=False,
+# Read a Berka source file using an explicit schema
+def read_source_table(
+    spark: SparkSession,
+    path: str,
+    schema: StructType
+):
+    # Source data reader
+    df = (
+        spark.read.options(
+            delimiter=";",
+            header=True,
+            encoding="UTF-8",
+            mode="FAILFAST",
+            enforceSchema=False,
+        )
+        .schema(schema)
+        .csv(path)
     )
-    .schema(account_schema)
-    .csv(path)
-)
+    return df
 
-# Calculate primary key and column-level null metrics.
 def profile_table(df, primary_key):
     null_metrics = []
     for column in df.columns:
@@ -48,8 +40,30 @@ def profile_table(df, primary_key):
             )
     return df_metrics
 
-account_metrics = profile_table(df, "account_id")
+def main():
+    spark = (
+        SparkSession.builder
+        .appName("Berka - Relational Analysis")
+        .getOrCreate()
+    )
 
-account_metrics.show()
+    try:
+        for table_name, metadata in source_tables.items():
+            print(f"\nTable: {table_name}")
+            print(f"Primary key: {metadata['primary_key']}")
+            
+            df = read_source_table(
+                spark,
+                f"{source_dir}/{metadata["file_name"]}",
+                metadata["schema"],
+            )
 
-spark.stop()
+            table_metrics = profile_table(df, metadata["primary_key"])
+            table_metrics.show(vertical=True)
+
+    finally:
+        spark.stop()
+
+
+if __name__ == "__main__":
+    main()
