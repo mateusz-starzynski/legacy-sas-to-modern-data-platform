@@ -2,7 +2,7 @@ from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql import functions as F
 from pyspark.sql.types import StructType
 
-from source_metadata import source_tables
+from source_metadata import source_tables, source_relationships
 
 source_dir = "data/raw/berka/berka-dataset-master"
 
@@ -40,6 +40,26 @@ def profile_table(df, primary_key):
             )
     return df_metrics
 
+def validate_foreign_key(
+    child_df: DataFrame,
+    parent_df: DataFrame,
+    foreign_key: str,
+    primary_key: str,
+) -> DataFrame:
+    """Identify non-null foreign keys without a matching parent record."""
+
+    filtered_child_df = child_df.filter(
+        F.col(foreign_key).isNotNull()
+    )
+
+    df_join = filtered_child_df.join(
+        parent_df,
+        filtered_child_df[foreign_key] == parent_df[primary_key],
+        "left_anti",
+    )
+
+    return df_join
+
 def main():
     spark = (
         SparkSession.builder
@@ -48,6 +68,7 @@ def main():
     )
 
     try:
+        dataframes = {}
         for table_name, metadata in source_tables.items():
             print(f"\nTable: {table_name}")
             print(f"Primary key: {metadata['primary_key']}")
@@ -57,9 +78,30 @@ def main():
                 f"{source_dir}/{metadata["file_name"]}",
                 metadata["schema"],
             )
+            dataframes[table_name] = df
 
-            table_metrics = profile_table(df, metadata["primary_key"])
-            table_metrics.show(vertical=True)
+            #table_metrics = profile_table(df, metadata["primary_key"])
+            #table_metrics.show(vertical=True)
+        for relationship in source_relationships:
+            child_table = relationship["child_table"]
+            parent_table = relationship["parent_table"]
+            foreign_key = relationship["foreign_key"]
+            primary_key = relationship["primary_key"]
+        
+            orphan_df = validate_foreign_key(
+                dataframes[child_table],
+                dataframes[parent_table],
+                foreign_key,
+                primary_key,
+            )
+
+            orphan_records = orphan_df.count()
+
+            status = "PASS" if orphan_records == 0 else "FAIL"
+
+            print(f"\nForeign key: {child_table}.{foreign_key} -> {parent_table}.{primary_key}")
+            print(f"Orphan records: {orphan_records}")
+            print(f"Referential integrity: {status}")
 
     finally:
         spark.stop()

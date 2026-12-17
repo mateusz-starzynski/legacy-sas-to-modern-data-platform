@@ -144,3 +144,56 @@ source_tables = {
         "schema": trans_schema,
     },
 }
+
+
+# Source foreign key relationships
+source_relationships = [
+    {
+        "child_table": "account",
+        "foreign_key": "district_id",
+        "parent_table": "district",
+        "primary_key": "A1",
+    },
+    {
+        "child_table": "client",
+        "foreign_key": "district_id",
+        "parent_table": "district",
+        "primary_key": "A1",
+    },
+    {
+        "child_table": "disp",
+        "foreign_key": "client_id",
+        "parent_table": "client",
+        "primary_key": "client_id",
+    },
+    {
+        "child_table": "disp",
+        "foreign_key": "account_id",
+        "parent_table": "account",
+        "primary_key": "account_id",
+    },
+    {
+        "child_table": "card",
+        "foreign_key": "disp_id",
+        "parent_table": "disp",
+        "primary_key": "disp_id",
+    },
+    {
+        "child_table": "loan",
+        "foreign_key": "account_id",
+        "parent_table": "account",
+        "primary_key": "account_id",
+    },
+    {
+        "child_table": "order",
+        "foreign_key": "account_id",
+        "parent_table": "account",
+        "primary_key": "account_id",
+    },
+    {
+        "child_table": "trans",
+        "foreign_key": "account_id",
+        "parent_table": "account",
+        "primary_key": "account_id",
+    },
+]
